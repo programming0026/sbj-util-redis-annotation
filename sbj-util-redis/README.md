@@ -67,7 +67,7 @@ Después agregue la dependencia a su `pom.xml`:
 <dependency>
     <groupId>io.github.programming0026</groupId>
     <artifactId>sbj-util-redis-annotation</artifactId>
-    <version>3.0.0</version>
+    <version>3.0.1</version>
 </dependency>
 ```
 
@@ -1549,7 +1549,7 @@ Las pruebas de Sentinel y de clúster publican los puertos de Redis en la propia
 
 ## Licencia
 
-Este proyecto es **código abierto** y se publica bajo la [Licencia MIT](../LICENSE). Puedes usarlo, copiarlo, modificarlo, fusionarlo, publicarlo, distribuirlo, sublicenciarlo e incluso venderlo, siempre que conserves el aviso de copyright y el texto de la licencia. Las condiciones completas están en [LICENSE](../LICENSE).
+Este proyecto es **código abierto** y se publica bajo la [Licencia APACHE v2.0](../LICENSE). Puedes usarlo, copiarlo, modificarlo, fusionarlo, publicarlo, distribuirlo, sublicenciarlo e incluso venderlo, siempre que conserves el aviso de copyright y el texto de la licencia. Las condiciones completas están en [LICENSE](../LICENSE).
 
 ## Autor
 

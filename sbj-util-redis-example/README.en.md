@@ -494,7 +494,7 @@ The endpoints can also be tested manually with:
 
 ## License
 
-This project is **open source** and is released under the [MIT License](../LICENSE). You may use, copy, modify, merge, publish, distribute, sublicense and even sell it, as long as you keep the copyright notice and the license text. The full terms are in [LICENSE](../LICENSE).
+This project is **open source** and is released under the [APACHE v2.0 License](../LICENSE). You may use, copy, modify, merge, publish, distribute, sublicense and even sell it, as long as you keep the copyright notice and the license text. The full terms are in [LICENSE](../LICENSE).
 
 ## Author
 
