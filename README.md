@@ -6,7 +6,7 @@ Una **librería** para Spring Boot 4 que simplifica el uso de Redis (caché con 
 
 | Módulo | Qué es | Paquete |
 |--------|--------|---------|
-| [`sbj-util-redis`](sbj-util-redis/README.md) | La librería (`io.github.programming0026:sbj-util-redis-annotation:3.0.0`, sobre Jackson 3), con pruebas unitarias y de integración contra Redis real (Standalone, Sentinel, Cluster, TLS y averías) | `io.github.programming0026.juniverse.redis` |
+| [`sbj-util-redis`](sbj-util-redis/README.md) | La librería (`io.github.programming0026:sbj-util-redis-annotation:3.0.1`, sobre Jackson 3), con pruebas unitarias y de integración contra Redis real (Standalone, Sentinel, Cluster, TLS y averías) | `io.github.programming0026.juniverse.redis` |
 | [`sbj-util-redis-example`](sbj-util-redis-example/README.md) | API REST de ejemplo (modo Standalone) que usa la librería: productos, usuarios, cuentas y pedidos, con 59 pruebas | `com.juniverse.redis.example` |
 | [`load-test`](load-test/README.md) | Pruebas de carga con k6 y Docker: rendimiento, estampidas, coherencia entre instancias y averías de Redis | `io.github.programming0026.juniverse.redis.loadtest` |
 
@@ -38,4 +38,4 @@ Con el ejemplo en marcha (puerto 8080 por defecto), la documentación de la API 
 
 ## Licencia
 
-Este proyecto es **código abierto** y se publica bajo la [Licencia MIT](LICENSE). Puedes usarlo, copiarlo, modificarlo, fusionarlo, publicarlo, distribuirlo, sublicenciarlo e incluso venderlo, siempre que conserves el aviso de copyright y el texto de la licencia. Las condiciones completas están en [LICENSE](LICENSE).
+Este proyecto es **código abierto** y se publica bajo la [APACHE v2.0](LICENSE). Puedes usarlo, copiarlo, modificarlo, fusionarlo, publicarlo, distribuirlo, sublicenciarlo e incluso venderlo, siempre que conserves el aviso de copyright y el texto de la licencia. Las condiciones completas están en [LICENSE](LICENSE).

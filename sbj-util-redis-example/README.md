@@ -94,7 +94,7 @@ La aplicación estará disponible en `http://localhost:8080`
 
 ```bash
 mvn clean package
-java -jar target/sbj-util-redis-example-1.0.1.jar
+java -jar target/sbj-util-redis-example-1.0.2.jar
 ```
 
 ## Endpoints de la API
@@ -494,7 +494,7 @@ Los endpoints también se pueden probar a mano con:
 
 ## Licencia
 
-Este proyecto es **código abierto** y se publica bajo la [Licencia MIT](../LICENSE). Puedes usarlo, copiarlo, modificarlo, fusionarlo, publicarlo, distribuirlo, sublicenciarlo e incluso venderlo, siempre que conserves el aviso de copyright y el texto de la licencia. Las condiciones completas están en [LICENSE](../LICENSE).
+Este proyecto es **código abierto** y se publica bajo la [Licencia APACHE v2.0](../LICENSE). Puedes usarlo, copiarlo, modificarlo, fusionarlo, publicarlo, distribuirlo, sublicenciarlo e incluso venderlo, siempre que conserves el aviso de copyright y el texto de la licencia. Las condiciones completas están en [LICENSE](../LICENSE).
 
 ## Autor
 

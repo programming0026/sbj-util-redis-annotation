@@ -67,7 +67,7 @@ Then add the dependency to your `pom.xml`:
 <dependency>
     <groupId>io.github.programming0026</groupId>
     <artifactId>sbj-util-redis-annotation</artifactId>
-    <version>3.0.0</version>
+    <version>3.0.1</version>
 </dependency>
 ```
 
@@ -1549,7 +1549,7 @@ The Sentinel and cluster tests publish the Redis ports on the host machine itsel
 
 ## License
 
-This project is **open source** and is released under the [MIT License](../LICENSE). You may use, copy, modify, merge, publish, distribute, sublicense and even sell it, as long as you keep the copyright notice and the license text. The full terms are in [LICENSE](../LICENSE).
+This project is **open source** and is released under the [APACHE v2.0 License](../LICENSE). You may use, copy, modify, merge, publish, distribute, sublicense and even sell it, as long as you keep the copyright notice and the license text. The full terms are in [LICENSE](../LICENSE).
 
 ## Author
 
