@@ -18,7 +18,6 @@ import com.juniverse.redis.example.infrastructure.adapter.out.persistence.InMemo
 import com.juniverse.redis.example.infrastructure.adapter.out.persistence.SampleOrderRepository;
 import io.github.programming0026.juniverse.redis.service.CacheOperationBuilder;
 import io.github.programming0026.juniverse.redis.service.RedisCacheService;
-import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -34,16 +33,13 @@ import org.springframework.context.annotation.Configuration;
 public class BeanConfig {
 
     @Bean
-    public CacheOperationBuilderAccountRepository accountRepository(CacheOperationBuilder.Factory builderFactory,
-            CacheManager cacheManager) {
-        return new CacheOperationBuilderAccountRepository(new InMemoryAccountRepository(), builderFactory,
-                cacheManager);
+    public CacheOperationBuilderAccountRepository accountRepository(CacheOperationBuilder.Factory builderFactory) {
+        return new CacheOperationBuilderAccountRepository(new InMemoryAccountRepository(), builderFactory);
     }
 
     @Bean
-    public RedisCacheServiceUserRepository userRepository(RedisCacheService redisCacheService,
-            CacheManager cacheManager) {
-        return new RedisCacheServiceUserRepository(new InMemoryUserRepository(), redisCacheService, cacheManager);
+    public RedisCacheServiceUserRepository userRepository(RedisCacheService redisCacheService) {
+        return new RedisCacheServiceUserRepository(new InMemoryUserRepository(), redisCacheService);
     }
 
     @Bean

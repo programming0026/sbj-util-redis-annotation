@@ -21,8 +21,6 @@ import java.util.List;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.cache.Cache;
-import org.springframework.cache.CacheManager;
 
 /**
  * Uses the real CacheOperationBuilder.Factory from the library on top of a mocked RedisCacheService, which also
@@ -30,17 +28,15 @@ import org.springframework.cache.CacheManager;
  */
 public class CacheOperationBuilderAccountRepositoryTest {
 
-    private CacheManager cacheManager;
     private RedisCacheService redisCacheService;
     private CacheOperationBuilderAccountRepository repository;
 
     @BeforeEach
     @SuppressWarnings("unchecked")
     public void setUp() {
-        cacheManager = mock(CacheManager.class);
         redisCacheService = mock(RedisCacheService.class);
         repository = new CacheOperationBuilderAccountRepository(new InMemoryAccountRepository(),
-                new CacheOperationBuilder.Factory(redisCacheService), cacheManager);
+                new CacheOperationBuilder.Factory(redisCacheService));
         // "empty cache": each cacheable operation runs the loader
         when(redisCacheService.cacheableWithResult(any(), any(), any(Supplier.class), any(Duration.class)))
                 .thenAnswer(invocation -> new CacheResult<>(((Supplier<?>) invocation.getArgument(2)).get(), false));
@@ -93,11 +89,8 @@ public class CacheOperationBuilderAccountRepositoryTest {
 
     @Test
     public void evictAllClearsTheAccountsCache() {
-        Cache cache = mock(Cache.class);
-        when(cacheManager.getCache("accounts")).thenReturn(cache);
-
         repository.evictAll();
 
-        verify(cache).clear();
+        verify(redisCacheService).cacheEvictAll("accounts");
     }
 }

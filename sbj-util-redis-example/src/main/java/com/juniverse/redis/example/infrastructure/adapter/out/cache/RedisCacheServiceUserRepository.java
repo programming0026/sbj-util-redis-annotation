@@ -7,10 +7,8 @@ import io.github.programming0026.juniverse.redis.service.RedisCacheService;
 import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.cache.CacheManager;
 
 /**
  * Outbound adapter that decorates the users storage with a Redis cache using
@@ -26,19 +24,15 @@ public class RedisCacheServiceUserRepository implements UserRepositoryPort, User
 
     private final UserRepositoryPort delegate;
     private final RedisCacheService redisCacheService;
-    private final CacheManager cacheManager;
 
     /**
      * Constructor for dependency injection
      * @param delegate real users storage
      * @param redisCacheService Redis cache service
-     * @param cacheManager cache manager
      */
-    public RedisCacheServiceUserRepository(UserRepositoryPort delegate, RedisCacheService redisCacheService,
-            CacheManager cacheManager) {
+    public RedisCacheServiceUserRepository(UserRepositoryPort delegate, RedisCacheService redisCacheService) {
         this.delegate = delegate;
         this.redisCacheService = redisCacheService;
-        this.cacheManager = cacheManager;
     }
 
     @Override
@@ -108,6 +102,6 @@ public class RedisCacheServiceUserRepository implements UserRepositoryPort, User
     @Override
     public void evictAll() {
         log.info("Clearing entire users cache.");
-        Objects.requireNonNull(cacheManager.getCache(CACHE_NAME)).clear();
+        redisCacheService.cacheEvictAll(CACHE_NAME);
     }
 }
