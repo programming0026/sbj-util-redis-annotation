@@ -6,8 +6,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
 
 import java.time.Duration;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -113,7 +116,7 @@ class CacheOperationBuilderTest {
                 String expectedValue = "testValue";
                 Supplier<String> loader = () -> expectedValue;
 
-                when(cacheService.cacheableWithResult(eq(cacheName), eq(key), any(), any(Duration.class)))
+                when(cacheService.cacheableWithResult(eq(cacheName), eq(key), any()))
                                 .thenReturn(CacheResult.miss(expectedValue));
 
                 String result = builder.cacheName(cacheName)
@@ -122,8 +125,7 @@ class CacheOperationBuilderTest {
                                 .cacheable();
 
                 assertEquals(expectedValue, result);
-                verify(cacheService).cacheableWithResult(eq(cacheName), eq(key), any(),
-                                eq(Duration.ofMinutes(10)));
+                verify(cacheService).cacheableWithResult(eq(cacheName), eq(key), any());
         }
 
         /**
@@ -185,7 +187,7 @@ class CacheOperationBuilderTest {
                                 .cacheable();
 
                 assertEquals(expectedValue, result);
-                verify(cacheService, never()).cacheable(anyString(), anyString(), any(), any(Duration.class));
+                verify(cacheService, never()).cacheable(anyString(), anyString(), any());
         }
 
         /**
@@ -194,7 +196,7 @@ class CacheOperationBuilderTest {
         @Test
          void cacheable_WithConditionTrue_ShouldUseCache() {
                 String expectedValue = "testValue";
-                when(cacheService.cacheableWithResult(anyString(), anyString(), any(), any(Duration.class)))
+                when(cacheService.cacheableWithResult(anyString(), anyString(), any()))
                                 .thenReturn(CacheResult.miss(expectedValue));
 
                 String result = builder.cacheName("testCache")
@@ -204,7 +206,7 @@ class CacheOperationBuilderTest {
                                 .cacheable();
 
                 assertEquals(expectedValue, result);
-                verify(cacheService).cacheableWithResult(anyString(), anyString(), any(), any(Duration.class));
+                verify(cacheService).cacheableWithResult(anyString(), anyString(), any());
         }
 
 
@@ -223,7 +225,7 @@ class CacheOperationBuilderTest {
                         assertEquals(cachedValue, value);
                 };
 
-                when(cacheService.cacheableWithResult(eq(cacheName), eq(key), any(), any(Duration.class)))
+                when(cacheService.cacheableWithResult(eq(cacheName), eq(key), any()))
                                 .thenReturn(CacheResult.hit(cachedValue));
 
                 String result = builder.cacheName(cacheName)
@@ -250,7 +252,7 @@ class CacheOperationBuilderTest {
                         assertEquals(loadedValue, value);
                 };
 
-                when(cacheService.cacheableWithResult(eq(cacheName), eq(key), any(), any(Duration.class)))
+                when(cacheService.cacheableWithResult(eq(cacheName), eq(key), any()))
                                 .thenReturn(CacheResult.miss(loadedValue));
 
                 String result = builder.cacheName(cacheName)
@@ -274,7 +276,7 @@ class CacheOperationBuilderTest {
                 AtomicBoolean hitCallbackInvoked = new AtomicBoolean(false);
                 AtomicBoolean missCallbackInvoked = new AtomicBoolean(false);
 
-                when(cacheService.cacheableWithResult(eq(cacheName), eq(key), any(), any(Duration.class)))
+                when(cacheService.cacheableWithResult(eq(cacheName), eq(key), any()))
                                 .thenReturn(CacheResult.hit(cachedValue));
 
                 String result = builder.cacheName(cacheName)
@@ -295,7 +297,7 @@ class CacheOperationBuilderTest {
         @Test
          void cacheable_WithoutCallbacks_ShouldNotThrowException() {
                 String expectedValue = "testValue";
-                when(cacheService.cacheableWithResult(anyString(), anyString(), any(), any(Duration.class)))
+                when(cacheService.cacheableWithResult(anyString(), anyString(), any()))
                                 .thenReturn(CacheResult.miss(expectedValue));
 
                 assertDoesNotThrow(() -> builder.cacheName("testCache")
@@ -338,7 +340,7 @@ class CacheOperationBuilderTest {
          void cachePut_WithDefaultTtl_ShouldUseDefault() {
                 
                 String expectedValue = "testValue";
-                when(cacheService.cachePut(anyString(), anyString(), any(), any(Duration.class)))
+                when(cacheService.cachePut(anyString(), anyString(), any()))
                                 .thenReturn(expectedValue);
 
                 
@@ -349,7 +351,7 @@ class CacheOperationBuilderTest {
 
                 
                 assertEquals(expectedValue, result);
-                verify(cacheService).cachePut(anyString(), anyString(), any(), eq(Duration.ofMinutes(10)));
+                verify(cacheService).cachePut(anyString(), anyString(), any());
         }
 
 
@@ -388,10 +390,10 @@ class CacheOperationBuilderTest {
          * The builder must have a default TTL of 10 minutes.
          */
         @Test
-         void builder_ShouldHaveDefaultTtlOf10Minutes() {
+         void builder_WithoutTtl_ShouldLeaveTtlToTheService() {
 
                 String expectedValue = "testValue";
-                when(cacheService.cacheableWithResult(anyString(), anyString(), any(), any(Duration.class)))
+                when(cacheService.cacheableWithResult(anyString(), anyString(), any()))
                                 .thenReturn(CacheResult.miss(expectedValue));
 
                 builder.cacheName("testCache")
@@ -399,8 +401,7 @@ class CacheOperationBuilderTest {
                                 .loader(() -> expectedValue)
                                 .cacheable();
 
-                verify(cacheService).cacheableWithResult(anyString(), anyString(), any(),
-                                eq(Duration.ofMinutes(10)));
+                verify(cacheService).cacheableWithResult(anyString(), anyString(), any());
         }
 
         /**
@@ -409,7 +410,7 @@ class CacheOperationBuilderTest {
         @Test
          void builder_ShouldHaveDefaultConditionTrue() {
                 String expectedValue = "testValue";
-                when(cacheService.cacheableWithResult(anyString(), anyString(), any(), any(Duration.class)))
+                when(cacheService.cacheableWithResult(anyString(), anyString(), any()))
                                 .thenReturn(CacheResult.miss(expectedValue));
 
                 builder.cacheName("testCache")
@@ -417,7 +418,7 @@ class CacheOperationBuilderTest {
                                 .loader(() -> expectedValue)
                                 .cacheable();
 
-                verify(cacheService).cacheableWithResult(anyString(), anyString(), any(), any(Duration.class));
+                verify(cacheService).cacheableWithResult(anyString(), anyString(), any());
         }
 
         /**
@@ -502,4 +503,37 @@ class CacheOperationBuilderTest {
 
                 verify(cacheService).cacheEvictAll(cacheName);
         }
+
+    /**
+     * Without ttl(...), the builder uses the TTL configured for the cache with {@code @TTLEntry}.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void cacheable_WithoutTtl_ShouldUseConfiguredTtl() {
+        RedisTemplate<String, Object> template = mock(RedisTemplate.class);
+        ValueOperations<String, Object> values = mock(ValueOperations.class);
+        when(template.opsForValue()).thenReturn(values);
+        RedisCacheService service = new RedisCacheService(template, "", Map.of("users", Duration.ofMinutes(45)));
+
+        new CacheOperationBuilder.Factory(service).<String>create()
+                .cacheName("users").key("1").loader(() -> "value").cacheable();
+        new CacheOperationBuilder.Factory(service).<String>create()
+                .cacheName("users").key("2").loader(() -> "value").cachePut();
+
+        verify(values).set("users:1", "value", Duration.ofMinutes(45));
+        verify(values).set("users:2", "value", Duration.ofMinutes(45));
+    }
+
+    /**
+     * An explicit null TTL is still rejected instead of silently falling back to the default.
+     */
+    @Test
+    void cacheable_WithNullTtl_ShouldThrowIllegalStateException() {
+        CacheOperationBuilder<String> nullTtl = new CacheOperationBuilder.Factory(
+                new RedisCacheService(null)).<String>create()
+                .cacheName("users").key("1").loader(() -> "value").ttl(null);
+
+        IllegalStateException exception = assertThrows(IllegalStateException.class, nullTtl::cacheable);
+        assertEquals("ttl is required", exception.getMessage());
+    }
 }

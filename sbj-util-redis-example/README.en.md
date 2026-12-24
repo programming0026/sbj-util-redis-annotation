@@ -35,13 +35,13 @@ The application manages four domain entities (products, users, accounts and orde
 - **Spring Data Redis**
 - **Maven**
 - **Lombok**
-- **sbj-util-redis-annotation 3.0.0 (`io.github.programming0026`)**
+- **sbj-util-redis-annotation 3.0.2 (`io.github.programming0026`)**
 - **Jackson 3** (JSON serialization; java.time support is built in)
 
 ## Prerequisites
 
 - JDK 21 or later
-- Maven 3.6 or later
+- Maven 3.9 or later
 - A Redis server (STANDALONE, SENTINEL or CLUSTER mode)
   - **STANDALONE** (default): a single Redis on `localhost:6379`, for example `docker run -d --name redis -p 6379:6379 redis:7-alpine`
   - **SENTINEL**: Redis Sentinel on ports 26379, 26380 and 26381 with the master "mymaster"
@@ -52,8 +52,8 @@ The application manages four domain entities (products, users, accounts and orde
 ### 1. Clone the repository
 
 ```bash
-git clone <repository-url>
-cd sbj-util-redis-example
+git clone https://github.com/programming0026/sbj-util-redis-annotation.git
+cd sbj-util-redis-annotation/sbj-util-redis-example
 ```
 
 ### 2. Set up Redis
@@ -68,7 +68,7 @@ To switch to SENTINEL or CLUSTER, edit `src/main/java/com/juniverse/redis/exampl
 
 ### 3. Install the library
 
-The example depends on `io.github.programming0026:sbj-util-redis-annotation:3.0.0`, which is the `sbj-util-redis` module of this repository. Install it once into your local Maven repository:
+The example depends on `io.github.programming0026:sbj-util-redis-annotation:3.0.2`, which is the `sbj-util-redis` module of this repository. Install it once into your local Maven repository:
 
 ```bash
 cd ../sbj-util-redis
@@ -94,7 +94,7 @@ The application will be available at `http://localhost:8080`
 
 ```bash
 mvn clean package
-java -jar target/sbj-util-redis-example-1.0.1.jar
+java -jar target/sbj-util-redis-example-3.0.2.jar
 ```
 
 ## API endpoints
@@ -102,7 +102,7 @@ java -jar target/sbj-util-redis-example-1.0.1.jar
 ### Products (Spring Cache annotations)
 
 ```bash
-# Get all products (cached 10 s)
+# Get all products (cached 10 min)
 GET http://localhost:8080/api/v1/products
 
 # Get a product by ID
@@ -370,7 +370,7 @@ return Optional.ofNullable(builderFactory.<Account>create()
 **Advantages:**
 - Prevents cache stampedes
 - Merges concurrent requests
-- Configurable timeout per operation
+- Configurable TTL per operation
 - Conditional caching with SpEL
 - Pattern-based cache invalidation
 
@@ -398,11 +398,13 @@ public void evictStatusSearches() { ... }
 
 ### Cache invalidation
 
-All cache adapters apply the same invalidation pattern:
+Products, users and accounts apply the same invalidation pattern:
 - On **create or update**: the individual cache entry is updated and the full list is invalidated
 - On **delete**: both the individual cache entry and the full list are invalidated
 
 This keeps individual lookups and listings consistent.
+
+Orders are different: updating one stores its individual entry and invalidates the search for its new status. The full list, the searches by customer and those for other statuses are refreshed when their TTL expires. There is no order deletion.
 
 ## Configuration
 
@@ -410,10 +412,12 @@ This keeps individual lookups and listings consistent.
 
 | Service | Method | Individual TTL | List TTL |
 |---------|--------|----------------|----------|
-| Products | `@Cacheable` | 10 seconds | 10 seconds |
+| Products | `@Cacheable` | 10 minutes | 10 minutes |
 | Users | `RedisCacheService` | 30 minutes | 15 minutes |
 | Accounts | `CacheOperationBuilder` | 20 minutes | 10 minutes |
 | Orders | `@CoalesceCacheable` | 5 minutes | 3 minutes |
+
+Order searches by customer last 4 minutes and by status, 2.
 
 ### Redis modes
 
@@ -421,11 +425,13 @@ This keeps individual lookups and listings consistent.
 ```java
 @EnableRedisLibrary(
     hostEntries = {
-        @HostEntry(host = "localhost", port = 6379)
+        @HostEntry(host = "${redis.host}", port = 6379)
     },
+    userName = "${redis.username:}",
+    pwd = "${redis.password:}",
     mode = Mode.STANDALONE,
     ttlEntries = {
-        @TTLEntry(name = "products", ttl = 10)
+        @TTLEntry(name = "${cache.products.name}", ttl = 10)
     }
 )
 ```
@@ -465,11 +471,11 @@ This keeps individual lookups and listings consistent.
 
 ### TTL configuration
 
-The `ttlEntries` parameter of `@EnableRedisLibrary` **only applies to caches that use `@Cacheable`**. That is why only "products" is defined. The other services set their TTL in code or through annotation attributes.
+`ttlEntries` of `@EnableRedisLibrary` sets the default TTL of a cache (in minutes if `unit` is not given). The example only defines it for "products", which uses `@Cacheable`; the other adapters set the TTL in code or in the annotation.
 
 ### Serialization
 
-All DTOs must implement `java.io.Serializable` to be stored in Redis.
+The library stores values as JSON with Jackson 3.
 
 ### Latency simulation
 

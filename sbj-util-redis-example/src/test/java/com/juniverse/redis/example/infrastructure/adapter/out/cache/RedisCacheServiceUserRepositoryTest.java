@@ -22,16 +22,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.cache.Cache;
-import org.springframework.cache.CacheManager;
 
 /** With a mocked RedisCacheService: checks how the adapter uses the library, without needing a Redis. */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 public class RedisCacheServiceUserRepositoryTest {
-
-    @Mock
-    private CacheManager cacheManager;
 
     @Mock
     private RedisCacheService redisCacheService;
@@ -41,9 +36,7 @@ public class RedisCacheServiceUserRepositoryTest {
     @BeforeEach
     @SuppressWarnings("unchecked")
     public void setUp() {
-        repository = new RedisCacheServiceUserRepository(new InMemoryUserRepository(), redisCacheService,
-                cacheManager);
-        // "empty cache": each cacheable() runs the loader passed in by the adapter
+        repository = new RedisCacheServiceUserRepository(new InMemoryUserRepository(), redisCacheService);
         when(redisCacheService.cacheable(any(), any(), any(Supplier.class), any(Duration.class)))
                 .thenAnswer(invocation -> ((Supplier<?>) invocation.getArgument(2)).get());
     }
@@ -107,11 +100,8 @@ public class RedisCacheServiceUserRepositoryTest {
 
     @Test
     public void evictAllClearsTheUsersCache() {
-        Cache cache = org.mockito.Mockito.mock(Cache.class);
-        when(cacheManager.getCache("users")).thenReturn(cache);
-
         repository.evictAll();
 
-        verify(cache).clear();
+        verify(redisCacheService).cacheEvictAll("users");
     }
 }

@@ -7,10 +7,8 @@ import io.github.programming0026.juniverse.redis.service.CacheOperationBuilder;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.cache.CacheManager;
 
 /**
  * Outbound adapter that decorates the accounts storage with a Redis cache built with
@@ -26,19 +24,16 @@ public class CacheOperationBuilderAccountRepository implements AccountRepository
 
     private final AccountRepositoryPort delegate;
     private final CacheOperationBuilder.Factory builderFactory;
-    private final CacheManager cacheManager;
 
     /**
      * Constructor for dependency injection
      * @param delegate real accounts storage
      * @param builderFactory cache operation builder factory
-     * @param cacheManager cache manager
      */
     public CacheOperationBuilderAccountRepository(AccountRepositoryPort delegate,
-            CacheOperationBuilder.Factory builderFactory, CacheManager cacheManager) {
+            CacheOperationBuilder.Factory builderFactory) {
         this.delegate = delegate;
         this.builderFactory = builderFactory;
-        this.cacheManager = cacheManager;
     }
 
     @Override
@@ -108,7 +103,9 @@ public class CacheOperationBuilderAccountRepository implements AccountRepository
     @Override
     public void evictAll() {
         log.info("Clearing entire accounts cache.");
-        Objects.requireNonNull(cacheManager.getCache(CACHE_NAME)).clear();
+        builderFactory.<Account>create()
+                .cacheName(CACHE_NAME)
+                .cacheEvictAll();
     }
 
     private void evictKey(String key) {

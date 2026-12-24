@@ -23,8 +23,6 @@ Librería de utilidades para Spring Boot, potente y flexible, que simplifica la 
 - [Referencia de la API](#referencia-de-la-api)
 - [Ejemplos](#ejemplos)
 - [Diagramas UML](#diagramas-uml)
-- [Migración de 1.x a 2.0 (Jackson 3)](#migración-de-1x-a-20-jackson-3)
-- [Migración de 2.x a 3.0](#migración-de-2x-a-30)
 - [Solución de problemas](#solución-de-problemas)
 - [Pruebas](#pruebas)
 - [Licencia](#licencia)
@@ -42,7 +40,6 @@ Librería de utilidades para Spring Boot, potente y flexible, que simplifica la 
 - **Gestión de TTL**: configuración del TTL por caché
 - **Validación robusta**: validación completa de parámetros con mensajes de error descriptivos
 - **Manejo de errores**: manejo elegante de errores con mecanismos de respaldo
-- **Alta cobertura de pruebas**: más del 85 % de cobertura con pruebas unitarias completas
 - **Coalescencia de peticiones**: anotaciones basadas en AOP para escenarios de alta concurrencia con deduplicación automática de peticiones
 
 ## Requisitos
@@ -54,7 +51,7 @@ Librería de utilidades para Spring Boot, potente y flexible, que simplifica la 
 
 ## Instalación
 
-Esta copia de la librería se publica con las coordenadas `io.github.programming0026:sbj-util-redis-annotation`. Para usar la versión de este repositorio, instálela primero en su repositorio local de Maven:
+La librería se publica con las coordenadas `io.github.programming0026:sbj-util-redis-annotation`. Para usar la versión de este repositorio, instálela primero en su repositorio local de Maven:
 
 ```bash
 cd sbj-util-redis
@@ -67,7 +64,7 @@ Después agregue la dependencia a su `pom.xml`:
 <dependency>
     <groupId>io.github.programming0026</groupId>
     <artifactId>sbj-util-redis-annotation</artifactId>
-    <version>3.0.1</version>
+    <version>3.0.2</version>
 </dependency>
 ```
 
@@ -79,6 +76,7 @@ Agregue la anotación `@EnableRedisLibrary` a su aplicación Spring Boot:
 
 ```java
 import io.github.programming0026.juniverse.redis.annotation.EnableRedisLibrary;
+import io.github.programming0026.juniverse.redis.annotation.HostEntry;
 import io.github.programming0026.juniverse.redis.enums.Mode;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -105,6 +103,7 @@ public class Application {
 import io.github.programming0026.juniverse.redis.service.RedisCacheService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import java.time.Duration;
 
 @Service
 public class UserService {
@@ -137,6 +136,7 @@ La anotación `@EnableRedisLibrary` admite los siguientes parámetros:
 | `sentinelUserName` | String | `""` | Usuario de los sentinels (opcional, solo modo `SENTINEL`) |
 | `sentinelPwd` | String | `""` | Contraseña de los sentinels (opcional, solo modo `SENTINEL`) |
 | `mode` | Mode | `STANDALONE` | Modo de conexión: `STANDALONE`, `CLUSTER` o `SENTINEL` |
+| `database` | int | `0` | Índice de la base de datos de Redis. Solo en los modos `STANDALONE` y `SENTINEL` |
 | `sentinelMaster` | String | `""` | Nombre del maestro de Sentinel (obligatorio con el modo `SENTINEL`) |
 | `useSsl` | boolean | `false` | Habilita SSL/TLS para conexiones seguras |
 | `failOpen` | boolean | `true` | Si Redis falla, las tres formas de caché (`@Coalesce*`, `RedisCacheService` y `@Cacheable`) ejecutan el método como si no hubiera caché, y la aplicación arranca aunque Redis no esté disponible. Con `false`, el fallo se propaga |
@@ -214,7 +214,7 @@ La anotación `@EnableRedisLibrary` admite los siguientes parámetros:
 - Redis Sentinel ofrece alta disponibilidad mediante la conmutación automática por fallo
 - Los nodos Sentinel vigilan las instancias maestra y réplica
 - El parámetro `sentinelMaster` es **obligatorio** con el modo SENTINEL
-- `userName` y `pwd` autentican contra el maestro y las réplicas; `sentinelUserName` y `sentinelPwd`, contra los sentinels. Hasta la versión 2.0.1 `userName` y `pwd` se enviaban solo a los sentinels: si los suyos piden contraseña, pásela ahora en `sentinelPwd`
+- `userName` y `pwd` autentican contra el maestro y las réplicas; `sentinelUserName` y `sentinelPwd`, contra los sentinels
 - En los modos `SENTINEL` y `CLUSTER` basta un `hostEntry` (por ejemplo, el punto de entrada único de un servicio gestionado); con varios, la conexión inicial tiene alternativas si uno no responde
 - Nombres comunes del maestro: «mymaster», «redis-master» (se configuran en sentinel.conf)
 
@@ -230,7 +230,8 @@ La anotación `@EnableRedisLibrary` admite los siguientes parámetros:
 - **Desarrollo y pruebas**: use STANDALONE
 - **Producción (pequeña o mediana)**: use SENTINEL para alta disponibilidad
 - **Producción (gran escala)**: use CLUSTER para escalar horizontalmente
-- **Producción (crítica)**: considere CLUSTER + SENTINEL para escalar y tener alta disponibilidad
+
+Los modos son excluyentes. `CLUSTER` ya incluye su propia conmutación por fallo (con réplicas), así que no necesita Sentinel.
 
 ### TTL personalizado
 
@@ -308,7 +309,7 @@ RedisConnectionFactory redisConnectionFactory(@Value("${redis.host}") String hos
 
 Para tomar el puerto de una propiedad no hace falta: basta con `@HostEntry(host = "${redis.host}:${redis.port}")`.
 
-La plantilla y la fábrica de conexiones usan los nombres de Spring Boot (`redisTemplate`, `redisConnectionFactory`), así que su autoconfiguración de Redis no crea otras. Hasta la versión 2.0.1 se llamaban `createRedisTemplate` y `createRedisConnectionFactory`.
+La plantilla y la fábrica de conexiones usan los nombres de Spring Boot (`redisTemplate`, `redisConnectionFactory`), así que su autoconfiguración de Redis no crea otras.
 
 La anotación puede estar en la clase de configuración, en una superclase suya o dentro de una anotación propia de la aplicación.
 
@@ -441,10 +442,10 @@ Para escenarios más complejos, use la API fluida del constructor:
 
 ```java
 @Autowired
-private CacheOperationBuilder<User> cacheBuilder;
+private CacheOperationBuilder.Factory builderFactory;
 
 public User getUser(String userId, boolean forceRefresh) {
-    return cacheBuilder
+    return builderFactory.<User>create()
         .cacheName("users")
         .key(userId)
         .loader(() -> userRepository.findById(userId))
@@ -461,7 +462,7 @@ Métodos del constructor:
 - `cacheName(String)`: establece el nombre de la caché
 - `key(String)`: establece la clave de la caché
 - `loader(Supplier<T>)`: establece la función que carga los datos
-- `ttl(Duration)`: establece el tiempo de vida
+- `ttl(Duration)`: establece el tiempo de vida; si no se llama, se usa el `@TTLEntry` de la caché y, si no tiene, 10 minutos
 - `condition(boolean)`: caché condicional
 - `onCacheHit(Consumer<T>)`: retrollamada ante un acierto de caché
 - `onCacheMiss(Consumer<T>)`: retrollamada ante un fallo de caché
@@ -655,8 +656,9 @@ La librería valida de forma completa todas las entradas:
 - Los puertos deben estar entre 1 y 65535
 - El tiempo de espera de conexión debe ser > 0
 - El tiempo de espera de lectura debe ser > 0
+- `keyPrefix` no puede contener espacios ni los caracteres `*`, `?`, `[`, `]` o `\`
 
-**Parámetros de caché:**
+**Parámetros de caché** (`RedisCacheService` y `CacheOperationBuilder`):
 - Los nombres de caché no pueden contener los caracteres `:` ni `*`
 - Las claves no pueden contener el carácter `*`
 - El TTL debe ser positivo (> 0)
@@ -734,7 +736,7 @@ Todos los componentes están diseñados para un **acceso concurrente seguro** en
 | `RedisHealthChecker` | Segura | Singleton | Estado inmutable, segura para uso concurrente |
 | `CacheOperationBuilder.Factory` | Segura | Singleton | La fábrica crea constructores nuevos de forma segura |
 | `CacheOperationBuilder` | No segura | Por operación | Use factory.create() cada vez |
-| `RedisTemplate` | Segura | Singleton | Administrado por Spring, con conexiones en grupo |
+| `RedisTemplate` | Segura | Singleton | Administrado por Spring, usa la conexión de Lettuce |
 
 ### CacheOperationBuilder: patrón fábrica
 
@@ -749,7 +751,7 @@ public class UserService {
 
     public User getUser(String userId) {
         // Cree un constructor NUEVO por cada operación
-        return builderFactory.create()
+        return builderFactory.<User>create()
             .cacheName("users")
             .key(userId)
             .loader(() -> userRepository.findById(userId))
@@ -796,7 +798,7 @@ public class UserService {
 1. **Patrón fábrica**: crea instancias nuevas del constructor cuando se necesitan
 2. **Servicios inmutables**: todos los servicios singleton usan campos `final`
 3. **Inyección por constructor**: garantiza una publicación segura (modelo de memoria de Java)
-4. **Grupo de conexiones**: RedisTemplate administra conexiones seguras para hilos
+4. **Conexiones seguras**: `RedisTemplate` y la conexión de Lettuce se pueden compartir entre hilos
 5. **Sin estado compartido**: cada constructor opera de forma independiente
 
 ## Referencia de la API
@@ -807,6 +809,7 @@ public class UserService {
 |--------|-----------|-------------|-------------|
 | `cacheable` | `cacheName, key, loader, ttl` | `T` | Obtiene de la caché o ejecuta el cargador |
 | `cacheable` | `cacheName, key, loader` | `T` | Obtiene de la caché con el TTL predeterminado |
+| `cacheableWithResult` | `cacheName, key, loader[, ttl]` | `CacheResult<T>` | Como `cacheable`, e indica si fue un acierto |
 | `cachePut` | `cacheName, key, loader, ttl` | `T` | Actualiza una entrada de la caché |
 | `cachePut` | `cacheName, key, loader` | `T` | Actualiza la caché con el TTL predeterminado |
 | `cacheEvict` | `cacheName, key` | `void` | Elimina una entrada de la caché |
@@ -829,9 +832,9 @@ public class UserService {
 | `connected` | boolean | Estado de la conexión |
 | `responseTime` | long | Tiempo de respuesta en milisegundos |
 | `errorMessage` | String | Mensaje de estado o de error |
-| `usedMemory` | long | Uso actual de memoria en bytes |
-| `maxMemory` | long | Límite de memoria configurado en Redis (`maxmemory`), en bytes; 0 si no hay límite |
-| `connectedClients` | int | Cantidad de clientes conectados |
+| `usedMemory` | Long | Uso actual de memoria en bytes |
+| `maxMemory` | Long | Límite de memoria configurado en Redis (`maxmemory`), en bytes; 0 si no hay límite |
+| `connectedClients` | Integer | Cantidad de clientes conectados |
 | `redisVersion` | String | Versión del servidor Redis |
 
 ## Ejemplos
@@ -886,10 +889,10 @@ public class ProductService {
 public class SessionService {
     
     @Autowired
-    private CacheOperationBuilder<UserSession> sessionBuilder;
+    private CacheOperationBuilder.Factory builderFactory;
     
     public UserSession getSession(String sessionId) {
-        return sessionBuilder
+        return builderFactory.<UserSession>create()
             .cacheName("sessions")
             .key(sessionId)
             .loader(() -> createNewSession(sessionId))
@@ -899,7 +902,7 @@ public class SessionService {
     }
     
     public void invalidateSession(String sessionId) {
-        sessionBuilder
+        builderFactory.<UserSession>create()
             .cacheName("sessions")
             .key(sessionId)
             .cacheEvict();
@@ -914,10 +917,10 @@ public class SessionService {
 public class ReportService {
     
     @Autowired
-    private CacheOperationBuilder<Report> reportBuilder;
+    private CacheOperationBuilder.Factory builderFactory;
     
     public Report getReport(String reportId, boolean realtime) {
-        return reportBuilder
+        return builderFactory.<Report>create()
             .cacheName("reports")
             .key(reportId)
             .loader(() -> generateReport(reportId))
@@ -1024,8 +1027,8 @@ flowchart LR
         ASP["aspect<br/>CoalesceCachingAspect, CoalescePutAspect, CoalesceEvictAspect"]
         CFG["config<br/>CacheConfig, ObjectMapperConfig,<br/>DefaultObjectMapperConfig, CustomJacksonJsonRedisSerializer"]
         SVC["service<br/>RedisCacheService, CacheOperationBuilder,<br/>CoalesceCacheManager, RedisHealthChecker"]
-        DTO["dto<br/>CacheResult, CoalescedResponseDto,<br/>HostsDto, RedisStatusDto"]
-        UTL["util + exception<br/>Mode, Validator, CoalesceException"]
+        DTO["dto<br/>CacheResult, CoalescedResponseDto, CoalesceSettings,<br/>HostsDto, RedisStatusDto"]
+        UTL["util + enums + exception<br/>Validator, Mode, CoalesceException"]
     end
 
     REDIS[("Redis<br/>Standalone / Sentinel / Cluster")]
@@ -1033,7 +1036,7 @@ flowchart LR
     JKS["Jackson 3 (tools.jackson)"]
 
     APP -->|importa| ANN
-    ANN -->|"@Import(CacheConfig)"| CFG
+    ANN -->|"@Import(RedisLibraryImportSelector)"| CFG
     CFG -->|crea beans| SVC
     CFG -->|crea beans| ASP
     ASP -->|usa| SVC
@@ -1065,6 +1068,15 @@ classDiagram
         +boolean useSsl
         +String sentinelMaster
         +Class mapperConfig
+        +String sentinelUserName
+        +String sentinelPwd
+        +String readFrom
+        +String keyPrefix
+        +String[] trustedPackages
+        +boolean failOpen
+        +long failurePause
+        +long coalesceLockTimeout
+        +long coalesceWaitTimeout
     }
     class HostEntry {
         <<annotation>>
@@ -1075,6 +1087,7 @@ classDiagram
         <<annotation>>
         +String name
         +long ttl
+        +TimeUnit unit
     }
     class Mode {
         <<enumeration>>
@@ -1085,13 +1098,13 @@ classDiagram
     class CacheConfig {
         <<configuration>>
         +setImportMetadata(AnnotationMetadata)
-        ~createRedisConnectionFactory() RedisConnectionFactory
-        ~createRedisTemplate(RedisConnectionFactory) RedisTemplate
-        ~cacheManager(RedisConnectionFactory) CacheManager
-        ~coalesceCacheManager(...) CoalesceCacheManager
-        ~redisCacheService(RedisTemplate) RedisCacheService
-        ~redisHealthChecker(RedisTemplate) RedisHealthChecker
-        ~cacheOperationBuilderFactory(RedisCacheService) Factory
+        +createRedisConnectionFactory() RedisConnectionFactory
+        +createRedisTemplate(RedisConnectionFactory) RedisTemplate
+        +cacheManager(RedisConnectionFactory) CacheManager
+        +coalesceCacheManager(...) CoalesceCacheManager
+        +redisCacheService(RedisTemplate) RedisCacheService
+        +redisHealthChecker(RedisTemplate) RedisHealthChecker
+        +cacheOperationBuilderFactory(RedisCacheService) Factory
     }
     class ObjectMapperConfig {
         <<interface>>
@@ -1117,7 +1130,7 @@ classDiagram
         +validateCacheable(...)
     }
 
-    EnableRedisLibrary ..> CacheConfig : "@Import"
+    EnableRedisLibrary ..> CacheConfig : "importa (vía selector)"
     EnableRedisLibrary *-- HostEntry
     EnableRedisLibrary *-- TTLEntry
     EnableRedisLibrary --> Mode
@@ -1173,7 +1186,9 @@ classDiagram
         +get(key) Optional
         +evict(key)
         +evictPattern(pattern)
+        +evictAll(cacheName)
         +evictMultiple(keys)
+        +lookup(key, type) CacheResult
         +exists(key) boolean
         +clear()
         +getTimeToLive(key) long
@@ -1183,7 +1198,8 @@ classDiagram
     }
     class CacheResult~T~ {
         +T value
-        +boolean cacheMiss
+        +boolean cacheHit
+        +isCacheMiss() boolean
         +hit(T)$ CacheResult
         +miss(T)$ CacheResult
     }
@@ -1191,6 +1207,7 @@ classDiagram
         <<Serializable>>
         +String coalescingKey
         +boolean cached
+        +LocalDateTime completedAt
     }
     class RedisStatusDto {
         +boolean connected
@@ -1219,7 +1236,6 @@ classDiagram
     RedisCacheService ..> CacheResult : devuelve
     CoalesceCacheManager --> RedisTemplate
     CoalesceCacheManager ..> CoalescedResponseDto : publica
-    CoalesceCacheManager ..> EvictionEventDto : publica
     CoalesceCacheManager ..> CoalesceException : lanza
     RedisHealthChecker --> RedisTemplate
     RedisHealthChecker ..> RedisStatusDto : devuelve
@@ -1235,7 +1251,7 @@ classDiagram
         <<annotation>>
         +String value
         +String key
-        +long ttl = 300
+        +long ttl = TTLEntry o 300
         +String condition
         +boolean cacheNull
         +boolean coalesce = true
@@ -1244,7 +1260,7 @@ classDiagram
         <<annotation>>
         +String value
         +String key
-        +long ttl = 300
+        +long ttl = TTLEntry o 300
         +String condition
         +String unless
     }
@@ -1266,6 +1282,7 @@ classDiagram
     class CoalesceCachingAspect {
         <<aspect, order 1>>
         +handleCacheable(joinPoint, CoalesceCacheable) Object
+        +handleCacheables(joinPoint, CoalesceCacheables) Object
         +handleCaching(joinPoint, CoalesceCaching) Object
     }
     class CoalescePutAspect {
@@ -1309,7 +1326,7 @@ sequenceDiagram
     participant Ctx as Contexto de Spring
 
     App->>Ann: arranca con la anotación
-    Ann->>Cfg: @Import(CacheConfig)
+    Ann->>Cfg: @Import(RedisLibraryImportSelector)
     Ctx->>Cfg: setImportMetadata(atributos de la anotación)
     Ctx->>Cfg: createRedisConnectionFactory()
     Cfg->>Val: valida servidores y tiempos de espera
@@ -1433,8 +1450,8 @@ sequenceDiagram
 flowchart TD
     S([Inicio: @EnableRedisLibrary]) --> M{mode}
     M -->|STANDALONE| A["Exactamente un hostEntry"]
-    M -->|SENTINEL| B["Varios hostEntries (sentinels)<br/>+ sentinelMaster"]
-    M -->|CLUSTER| C["Varios hostEntries (nodos)"]
+    M -->|SENTINEL| B["Uno o más hostEntries (sentinels)<br/>+ sentinelMaster"]
+    M -->|CLUSTER| C["Uno o más hostEntries (nodos)"]
     A --> V["Validator revisa servidores y tiempos de espera"]
     B --> V
     C --> V
@@ -1443,72 +1460,6 @@ flowchart TD
     F --> T["RedisTemplate: claves String, valores JSON"]
 ```
 
-
-## Migración de 1.x a 2.0 (Jackson 3)
-
-La versión 2.0.0 pasa la librería de Jackson 2 a **Jackson 3**, el valor por defecto en Spring Boot 4. Es una versión con cambios incompatibles:
-
-| 1.x (Jackson 2) | 2.0 (Jackson 3) |
-|---|---|
-| `com.fasterxml.jackson.databind.ObjectMapper` | `tools.jackson.databind.ObjectMapper` (se construye con `JsonMapper.builder()`; es inmutable) |
-| `ObjectMapperConfig.configure()` devolvía un `ObjectMapper` de Jackson 2 | devuelve un `ObjectMapper` de Jackson 3 |
-| `JavaTimeModule` y `Jdk8Module` (`jackson-datatype-jsr310` / `-jdk8`) | integrados en Jackson 3: elimine esas dos dependencias |
-| `SerializationFeature.WRITE_DATES_AS_TIMESTAMPS` | `DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS` |
-| `DeserializationFeature.READ_ENUMS_USING_TO_STRING`, `SerializationFeature.WRITE_ENUMS_USING_TO_STRING` | `EnumFeature.READ_ENUMS_USING_TO_STRING`, `EnumFeature.WRITE_ENUMS_USING_TO_STRING` |
-| `CustomJackson2JsonRedisSerializer` | `CustomJacksonJsonRedisSerializer` |
-| `JsonProcessingException` / `IOException` (comprobadas) | `tools.jackson.core.JacksonException` (no comprobada) |
-| `spring-boot-starter-aop` (artefacto de Spring Boot 3) | `spring-boot-starter-aspectj` |
-
-El JSON guardado en Redis conserva la misma forma (`@class` más los campos). Los valores en caché son temporales por naturaleza, así que, si tiene dudas al actualizar, vacíe una vez las cachés de la librería.
-
-**2.0.1.** Sin cambios en el código ni en la API: la librería deja de ser contenido premium, se publica gratis en GitHub como código abierto bajo la [Licencia MIT](../LICENSE).
-
-## Migración de 2.x a 3.0
-
-La 3.0 corrige fallos que afectaban a datos y disponibilidad, y para ello cambia el formato de lo que se guarda en Redis y varios comportamientos. Revise esta lista antes de actualizar.
-
-**Antes de desplegar**
-
-1. **La caché arranca vacía.** Las claves cambian (nuevo formato por defecto y prefijo de aplicación), así que la primera petición de cada clave ejecuta el método. Prevea esa carga inicial.
-2. **Borre las entradas antiguas sin caducidad.** Las que tenían TTL caducan solas. Las guardadas con `ttl = 0` quedan huérfanas: `coalesce:cache:*`, `coalesce:lock:*` y las claves `{cacheName}:*` de `RedisCacheService`.
-3. **No mantenga mezcladas instancias 2.x y 3.0** más tiempo del necesario: no comparten entradas ni avisos de coalescencia.
-
-**Configuración que puede necesitar cambios**
-
-| Si su aplicación... | Haga esto |
-|---|---|
-| Usa Sentinel con contraseña en los sentinels | Pásela en `sentinelPwd`; `pwd` es ahora la del maestro y las réplicas |
-| Guarda con `RedisCacheService`, `RedisTemplate` o `@Cacheable` clases de un paquete que no es el de la aplicación | Añada ese paquete a `trustedPackages` |
-| Tiene campos de tipo `Object`, interfaz o clase abstracta en lo que devuelven los métodos `@Coalesce*` | Anote el tipo con `@JsonTypeInfo`, o devuelva tipos concretos |
-| Inyecta por nombre `createRedisTemplate` o `createRedisConnectionFactory` | Use `redisTemplate` y `redisConnectionFactory` |
-| Captura `CoalesceException` para detectar fallos del método en caché | Capture la excepción original del método; `CoalesceException` queda para la espera agotada o interrumpida |
-| Dependía de que `allEntries` con `value = "user"` borrase también `users:...` | Declare las dos cachés |
-| Dependía de que la librería trajese Spring MVC | Declare `spring-boot-starter-webmvc` en su aplicación |
-| Prefiere que un fallo de Redis haga fallar la petición | Ponga `failOpen = false` |
-| No quiere prefijo en las claves | No defina `keyPrefix` ni `spring.application.name` |
-
-**Comportamientos que cambian sin tocar nada**
-
-- **Redis caído**: las tres formas de caché sirven las peticiones sin caché en lugar de fallar, y la aplicación arranca aunque Redis no esté disponible. Las invalidaciones que ocurran mientras tanto no se aplican.
-- **Formato con nombres de clase** (`RedisTemplate`, `RedisCacheService`, `@Cacheable`): ahora conserva `Long`, records, fechas y enums. Las entradas escritas por la 2.x se siguen leyendo, con las limitaciones de entonces, hasta que caducan.
-- **`@Cacheable`**: el administrador de caché es un `FailOpenCacheManager` que envuelve al `RedisCacheManager`. Si necesita la API de este último, use `getDelegate()`.
-- **Tiempos de espera**: `readTimeout` (1 s por defecto; antes 3 s) limita cada orden y `connectionTimeout` (5 s) la conexión; antes estaban cruzados. Sin conexión, las órdenes fallan enseguida.
-- **Excepciones**: con coalescencia, quien llama recibe la excepción de su método, sin envoltorio.
-- **`cacheNull = true`** funciona: el nulo queda guardado.
-- **`@CoalescePut` con resultado nulo** borra la entrada.
-- **`@CoalesceEvict` con varios `value`** borra la clave en todos.
-- **`@TTLEntry`** es también el TTL por defecto de `@Coalesce*` (si la anotación no indica `ttl`) y de `RedisCacheService` (si la llamada no lo indica).
-- **`cacheable` / `cachePut` de `RedisCacheService`**: una excepción del cargador ya no lo ejecuta dos veces.
-- **`mapperConfig` que no se puede instanciar**: la aplicación no arranca.
-- **`maxMemory` del verificador de salud** es el `maxmemory` de Redis (0 si no hay límite), no la memoria del sistema.
-- **`@Cacheable` de Spring** escribe en Redis de forma inmediata.
-- **Logs**: los mensajes por operación pasan a `debug`.
-
-**API**
-
-- `CoalesceCacheManager` cambia de constructor y gana `lookup`, `put` y `getOrLoad` con tipo. Si solo lo inyecta, no le afecta.
-- `CoalescedResponseDto` cambia de campos y `EvictionEventDto` desaparece (eran mensajes internos).
-- Atributos nuevos de `@EnableRedisLibrary`: `failOpen`, `failurePause`, `coalesceLockTimeout`, `coalesceWaitTimeout`, `keyPrefix`, `trustedPackages`, `readFrom`, `sentinelUserName`, `sentinelPwd`. `@TTLEntry` gana `unit`.
 
 ## Solución de problemas
 
@@ -1527,7 +1478,7 @@ Implemente un ObjectMapperConfig propio (Jackson 3, tools.jackson) para manejar 
 **La caché no funciona**
 ```
 Verifique que Redis esté en ejecución y accesible
-Revise el endpoint de salud: /api/health/redis
+Revise el estado con RedisHealthChecker (ver «Verificación de salud»)
 Revise los logs en busca de errores de conexión
 ```
 
@@ -1538,14 +1489,16 @@ Revise los logs en busca de errores de conexión
 | Escenario | Prueba |
 |---|---|
 | Ida y vuelta de tipos en las tres formas de caché | `SerializationRoundTripIT`, `UntypedRoundTripIT` |
-| Coalescencia con 20 hilos y 2 instancias, cargas más largas que el bloqueo, instancia muerta | `CoalesceConcurrencyIT` (standalone y clúster) |
+| Coalescencia con 20 hilos y 2 instancias, cargas más largas que el bloqueo, instancia muerta | `CoalesceConcurrencyIT`, `ClusterCoalesceConcurrencyIT` (clúster) |
 | Redis que no contesta, que se cae y vuelve, que no está al arrancar; pausa con peticiones simultáneas | `NetworkFailureIT` |
 | Sentinel con contraseñas distintas en datos y sentinels; caída del maestro | `SentinelFailoverIT` |
 | Clúster de 3 maestros y 3 réplicas desde un solo nodo semilla; borrado en todos los nodos; caída de un maestro | `ClusterFailoverIT` |
-| TLS con certificado de confianza y con certificado rechazado | `TlsIT` |
+| Operaciones de caché, claves y prefijos | `CacheOperationsIT`, `ClusterCacheOperationsIT`, `KeysAndNamespaceIT` |
+| Excepciones del método con coalescencia | `CoalesceExceptionIT` |
+| Redis no disponible | `RedisUnavailableIT` |
 | Contexto de Spring real: beans, sustitución, métricas | `SpringContextIT` |
 
-Las pruebas de Sentinel y de clúster publican los puertos de Redis en la propia máquina, así que necesitan un Docker local. Los certificados de `src/test/resources/tls` son solo de prueba.
+Las pruebas de Sentinel y de clúster publican los puertos de Redis en la propia máquina, así que necesitan un Docker local.
 
 ## Licencia
 
@@ -1559,17 +1512,5 @@ Este proyecto es **código abierto** y se publica bajo la [Licencia APACHE v2.0]
 ## Contribuciones
 
 ¡Las contribuciones, los reportes de errores y las solicitudes de funciones son bienvenidos!
-
-## Estadísticas del proyecto
-
-- **Cobertura de pruebas**: más del 85 %
-- **Total de pruebas**: 297 pruebas unitarias
-- **Estado de la compilación**: todas las pruebas pasan
-- **Seguridad en hilos**: verificada por completo
-- **Modos admitidos**: Standalone, Cluster, Sentinel
-- **Versión de Java**: 21
-- **Spring Boot**: 4.1.2
-
----
 
 Para más información, reportes de errores o contribuciones, visite el repositorio del proyecto.

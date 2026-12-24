@@ -6,14 +6,13 @@ A **library** for Spring Boot 4 that simplifies working with Redis (caching with
 
 | Module | What it is | Package |
 |--------|--------|---------|
-| [`sbj-util-redis`](sbj-util-redis/README.en.md) | The library (`io.github.programming0026:sbj-util-redis-annotation:3.0.1`, built on Jackson 3), with unit tests and integration tests against a real Redis (Standalone, Sentinel, Cluster, TLS and failures) | `io.github.programming0026.juniverse.redis` |
-| [`sbj-util-redis-example`](sbj-util-redis-example/README.en.md) | Sample REST API (Standalone mode) that uses the library: products, users, accounts and orders, with 59 tests | `com.juniverse.redis.example` |
-| [`load-test`](load-test/README.md) | Load tests with k6 and Docker: performance, stampedes, cross-instance consistency and Redis failures (README in Spanish) | `io.github.programming0026.juniverse.redis.loadtest` |
+| [`sbj-util-redis`](sbj-util-redis/README.en.md) | The library (`io.github.programming0026:sbj-util-redis-annotation:3.0.2`, built on Jackson 3), with unit tests and integration tests against a real Redis (Standalone, Sentinel, Cluster and failures) | `io.github.programming0026.juniverse.redis` |
+| [`sbj-util-redis-example`](sbj-util-redis-example/README.en.md) | Sample REST API (Standalone mode) that uses the library: products, users, accounts and orders, with 82 tests | `com.juniverse.redis.example` |
 
 ## How to use it
 
 ```bash
-# 1. Install the library into the local Maven repository (it is not published on Maven Central)
+# 1. Install the library into the local Maven repository (this way you use the version of this code)
 cd sbj-util-redis
 mvn install
 
@@ -34,7 +33,7 @@ With the example running (port 8080 by default), the API documentation is availa
 
 - JDK 21 and Maven 3.9 or later.
 - A Redis server to run the example, for example `docker run -d -p 6379:6379 redis:7-alpine`.
-- Docker for the library's integration tests (without Docker they are skipped) and for the load tests.
+- Docker for the library's integration tests (without Docker they are skipped).
 
 ## License
 

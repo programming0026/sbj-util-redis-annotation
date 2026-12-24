@@ -50,8 +50,11 @@ public final class CacheOperationBuilder<T> {
     /** Value loader. */
     private Supplier<T> loader;
 
-    /** Time to live. */
-    private Duration ttl = Duration.ofMinutes(10);
+    /** Time to live given with {@link #ttl(Duration)}. */
+    private Duration ttl;
+
+    /** Whether {@link #ttl(Duration)} was called; if not, the service resolves the TTL. */
+    private boolean ttlSpecified;
 
     /** Condition for using the cache. */
     private boolean condition = true;
@@ -107,11 +110,15 @@ public final class CacheOperationBuilder<T> {
     /**
      * Time to live (TTL).
      *
+     * <p>If this method is not called, the TTL configured for the cache in
+     * {@code @EnableRedisLibrary(ttlEntries = ...)} is used; if the cache has none, 10 minutes.</p>
+     *
      * @param ttl time to live
      * @return cache operation builder
      */
     public CacheOperationBuilder<T> ttl(Duration ttl) {
         this.ttl = ttl;
+        this.ttlSpecified = true;
         return this;
     }
 
@@ -170,7 +177,9 @@ public final class CacheOperationBuilder<T> {
             return loader.get();
         }
 
-        CacheResult<T> result = cacheService.cacheableWithResult(cacheName, key, loader, ttl);
+        CacheResult<T> result = ttlSpecified
+                ? cacheService.cacheableWithResult(cacheName, key, loader, ttl)
+                : cacheService.cacheableWithResult(cacheName, key, loader);
 
         if (result.isCacheHit() && onHit != null) {
             onHit.accept(result.getValue());
@@ -190,7 +199,9 @@ public final class CacheOperationBuilder<T> {
     public T cachePut() {
         Validator.validateRequiredFields(cacheName, key, loader);
 
-        return cacheService.cachePut(cacheName, key, loader, ttl);
+        return ttlSpecified
+                ? cacheService.cachePut(cacheName, key, loader, ttl)
+                : cacheService.cachePut(cacheName, key, loader);
     }
 
     /**
